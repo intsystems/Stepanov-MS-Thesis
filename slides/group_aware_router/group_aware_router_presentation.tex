@@ -1,0 +1,809 @@
+% !TEX program = xelatex
+% Group-Aware Router — исследовательская презентация (ноябрь 2026)
+% Компиляция: xelatex -interaction=nonstopmode -halt-on-error group_aware_router_presentation.tex
+\documentclass[aspectratio=169,10pt]{beamer}
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{russian}
+\setotherlanguage{english}
+\setmainfont{Noto Sans}
+\setsansfont{Noto Sans}
+\setmonofont{Noto Sans Mono}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{booktabs,tabularx,array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit}
+\usepackage{hyperref}
+\usepackage{ragged2e}
+\usepackage{microtype}
+\usepackage{colortbl}
+\definecolor{navy}{HTML}{13243A}
+\definecolor{ink}{HTML}{22334B}
+\definecolor{accent}{HTML}{166A91}
+\definecolor{tealx}{HTML}{087D76}
+\definecolor{paleblue}{HTML}{EAF4F9}
+\definecolor{palegreen}{HTML}{E7F3EE}
+\definecolor{softgray}{HTML}{F3F6F9}
+\definecolor{muted}{HTML}{60758A}
+\definecolor{warn}{HTML}{A24E38}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{frametitle}{fg=white,bg=navy}
+\setbeamercolor{title}{fg=white}
+\setbeamercolor{subtitle}{fg=white!82}
+\setbeamercolor{block title}{fg=white,bg=accent}
+\setbeamercolor{block body}{fg=ink,bg=paleblue}
+\setbeamercolor{block title alerted}{fg=white,bg=warn}
+\setbeamercolor{block body alerted}{fg=ink,bg=softgray}
+\setbeamercolor{block title example}{fg=white,bg=tealx}
+\setbeamercolor{block body example}{fg=ink,bg=palegreen}
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamerfont{title}{size=\LARGE,series=\bfseries}
+\setbeamerfont{subtitle}{size=\normalsize}
+\setbeamerfont{block title}{size=\normalsize,series=\bfseries}
+\setbeamersize{text margin left=0.72cm,text margin right=0.72cm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\color{tealx}$\blacktriangleright$}
+\setbeamertemplate{itemize subitem}{\color{accent}$\circ$}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{\begin{beamercolorbox}[wd=.85\paperwidth,ht=2.8ex,dp=1.1ex,leftskip=.6cm]{normal text}\scriptsize\color{muted}Group-Aware Router \; | \; Исследовательская постановка, ноябрь 2026\end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=.15\paperwidth,ht=2.8ex,dp=1.1ex,rightskip=.45cm plus1fil]{normal text}\hfill\scriptsize\color{muted}\insertframenumber\,/\,\inserttotalframenumber\end{beamercolorbox}}}
+\newcommand{\key}[1]{\textbf{\textcolor{tealx}{#1}}}
+\newcommand{\src}[1]{\vspace{1.5mm}{\scriptsize\color{muted}#1}}
+\newcommand{\eqbox}[1]{\begin{beamercolorbox}[rounded=true,sep=1.8ex]{block body}\centering\(#1\)\end{beamercolorbox}}
+\tikzset{
+ stepnode/.style={draw=accent!65,fill=paleblue,rounded corners=4pt,minimum height=9mm,align=center,inner sep=5pt,font=\small},
+ select/.style={draw=tealx!75,fill=palegreen,rounded corners=4pt,minimum height=9mm,align=center,inner sep=5pt,font=\small},
+ frozen/.style={draw=muted!50,fill=softgray,rounded corners=4pt,minimum height=9mm,align=center,inner sep=5pt,font=\small},
+ arr/.style={-Latex,very thick,draw=accent},
+ dottedarr/.style={-Latex,semithick,dashed,draw=muted},
+}
+\title{Group-Aware Router}
+\subtitle{Контрфактическое обучение оценки совместной полезности экспертов в замороженной MoE}
+\author{Проект дипломного исследования}
+\date{Ноябрь 2026}
+\begin{document}
+
+% 1
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+ \fill[navy] (current page.south west) rectangle (current page.north east);
+ \fill[accent!55] ([xshift=9cm,yshift=-1cm]current page.north west) circle (3.6cm);
+ \fill[tealx!25] ([xshift=12.4cm,yshift=1.0cm]current page.south west) circle (3.5cm);
+ \draw[white!35,line width=1.2pt] ([xshift=8.8cm,yshift=-2cm]current page.north west) circle (2.0cm);
+\end{tikzpicture}
+\vspace{1.4cm}
+{\color{white}\LARGE\bfseries Group-Aware Router\par}
+\vspace{.5cm}
+{\color{white!88}\large Контрфактическое обучение совместной\\ полезности групп экспертов в замороженной MoE\par}
+\vspace{1cm}
+{\color{white!78}OLMoE-1B-7B \;\textbullet\; Deep Sets / Set Transformer \;\textbullet\; Pairwise Ranking Loss\par}
+\vfill
+{\color{white!65}\small План метода, предшественники, эксперименты, вычислительные затраты}\par
+\end{frame}
+
+% 2
+\begin{frame}[shrink=10]{Главный исследовательский вопрос}
+\begin{block}{Гипотеза}
+Оценка \textbf{всей группы экспертов} лучше отражает её полезность для текущего токена, чем сумма индивидуальных router scores.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\column{.48\textwidth}
+\textbf{Стандартный подход}
+\vspace{1mm}
+\[r(h)=W_0h,\qquad S_0=\operatorname{TopK}(r,k)\]
+\begin{itemize}\item Одна оценка на эксперта.
+\item Выбор не зависит от состава остальных выбранных экспертов.
+\end{itemize}
+\column{.49\textwidth}
+\textbf{Наш подход}
+\vspace{1mm}
+\[F_\theta(h,S)\rightarrow\mathbb R,\qquad
+S^*=\arg\max_{S\in\mathcal C(h)}F_\theta(h,S)\]
+\begin{itemize}\item Отдельная оценка целой группы.
+\item Возможность учитывать избыточность и взаимодополняемость.
+\end{itemize}
+\end{columns}
+\begin{exampleblock}{Критерий успеха}
+Улучшение реального \textbf{held-out NLL} по сравнению с аддитивным роутером при сопоставимых данных, ресурсах и бюджете поиска.
+\end{exampleblock}
+\end{frame}
+
+% 3
+\begin{frame}{Постановка: замороженная OLMoE}
+\begin{columns}[T,onlytextwidth]
+\column{.55\textwidth}
+\begin{itemize}\setlength{\itemsep}{2mm}
+ \item Исходная модель: \textbf{OLMoE-1B-7B-0924}.
+ \item $N=64$ эксперта на MoE-слой; выбираем $k=8$.
+ \item Размерность состояния: $h\in\mathbb R^{2048}$.
+ \item Первые эксперименты: \textbf{последний MoE-слой}.
+ \item Экспертные FFN, исходные роутеры, backbone и LM head: \textbf{заморожены}.
+ \item Обучается только отдельная компактная сеть $F_\theta$.
+\end{itemize}
+\column{.42\textwidth}
+\begin{block}{Стандартное решение}
+\[r=W_0h\in\mathbb R^{64}\]
+\[S_0=\operatorname{TopK}(r,8)\]
+\[m(h,S_0)=\sum_{i\in S_0}p_i(h)E_i(h)\]
+\end{block}
+\begin{alertblock}{Число комбинаций}
+\[\binom{64}{8}=4\,426\,165\,368\]
+Полный перебор недопустим.
+\end{alertblock}
+\end{columns}
+\src{Конфигурация: \url{https://huggingface.co/allenai/OLMoE-1B-7B-0924/blob/main/config.json}}
+\end{frame}
+
+% 4
+\begin{frame}{Почему сложный MLP вместо $Wh$ ещё не решает задачу?}
+Любой роутер, выдающий $64$ индивидуальных числа и использующий Top-8, эквивалентен максимизации \textbf{аддитивного score}:
+\[F_{\mathrm{add}}(h,S)=\sum_{i\in S}a_i(h).\]
+\begin{columns}[T,onlytextwidth]
+\column{.51\textwidth}
+\begin{block}{Четыре эксперта, выбираем двух}
+\small
+\begin{tabular}{lc}
+\toprule
+Пара & Измеренный NLL $\downarrow$\\\midrule
+$\{1,2\}$ & \textbf{0.40}\\
+$\{1,3\}$ & 1.40\\
+$\{2,4\}$ & 1.35\\
+$\{3,4\}$ & \textbf{0.55}\\\bottomrule
+\end{tabular}
+\end{block}
+\column{.46\textwidth}
+\begin{block}{Несовместимые требования}
+\[\{1,2\}\succ\{1,3\}\Rightarrow a_2>a_3\]
+\[\{3,4\}\succ\{2,4\}\Rightarrow a_3>a_2\]
+\end{block}
+\end{columns}
+\vspace{2mm}
+\key{Вывод:} при одном фиксированном $h$ аддитивная модель не представит оба предпочтения одновременно. Нелинейный score целой группы потенциально способен.
+\end{frame}
+
+% 5
+\begin{frame}[shrink=22]{Одна архитектура, два режима использования}
+\begin{center}
+\begin{tikzpicture}[node distance=7mm and 9mm]
+\node[frozen,minimum width=3cm] (h) {Скрытое состояние $h$};
+\node[frozen,below=of h,minimum width=3cm] (r) {Замороженный $r=W_0h$};
+\node[stepnode,below left=11mm and 15mm of r,minimum width=4.1cm] (cand) {Группы-кандидаты $\mathcal C(h)$\\ Top-8 / Gumbel / swaps};
+\node[select,below right=11mm and 15mm of r,minimum width=4.1cm] (sc) {Group scorer $F_\theta(h,S)$\\ \textbf{обучаем только его}};
+\node[select,below=25mm of r,minimum width=4.1cm] (pick) {Лучшая группа $S^*$};
+\node[frozen,below=of pick,minimum width=5cm] (ex) {Выполнить 8 замороженных FFN};
+\draw[arr] (h)--(r);
+\draw[arr] (r)--(cand);
+\draw[arr] (r)--(sc);
+\draw[arr] (cand) |- (pick);
+\draw[arr] (sc) |- (pick);
+\draw[arr] (pick)--(ex);
+\end{tikzpicture}
+\end{center}
+\vspace{-1mm}
+\begin{itemize}\item \textbf{Обучение}: измеряем NLL альтернатив и учим $F_\theta$ предсказывать предпочтения.
+\item \textbf{Инференс}: оцениваем кандидатов без их FFN и выполняем только выбранную группу.
+\end{itemize}
+\end{frame}
+
+% 6
+\begin{frame}{Сбор данных: контрфактический эксперимент}
+Для токена $t$ нам известны контекст $x_{\le t}$, скрытое состояние $h_t$ и правильный следующий токен $y_{t+1}$.
+\begin{enumerate}\setlength{\itemsep}{2mm}
+\item Сохраняем $h_t$ на входе последнего MoE-слоя и исходные логиты $r_t=W_0h_t$.
+\item Выбираем пул $P_t=\operatorname{TopK}(r_t,32)$.
+\item Формируем $S_{t,0}=\operatorname{TopK}(r_t,8)$ и $M$ альтернатив:
+\[
+S_{t,j}=\operatorname{TopK}_{i\in P_t}\left(r_{t,i}+\varepsilon_{t,j,i},8\right),
+\quad\varepsilon\sim\operatorname{Gumbel}(0,1).
+\]
+\item Для каждой \textbf{уникальной} восьмёрки измеряем:
+\[\ell_{t,j}=-\log P_{\mathrm{frozen}}\big(y_{t+1}\mid x_{\le t},\operatorname{do}(S_{t,j})\big).\]
+\end{enumerate}
+\begin{exampleblock}{Результат}
+Датасет $D=\{(h_t,S_{t,j},\ell_{t,j})\}$: для одного $h_t$ несколько групп с измеренным качеством.
+\end{exampleblock}
+\end{frame}
+
+% 7
+\begin{frame}[shrink=12]{Gumbel выбирает индексы, а не веса смешивания}
+\begin{columns}[T,onlytextwidth]
+\column{.52\textwidth}
+\begin{block}{Ветка выбора кандидатов}
+\[\widetilde r_i=r_i+\varepsilon_i\]
+\[S=\operatorname{TopK}(\widetilde r,8)\]
+\centering\small Шум влияет только на множество $S$.
+\end{block}
+\column{.45\textwidth}
+\begin{exampleblock}{Ветка исполнения группы}
+\[p_i(h)=\frac{e^{r_i}}{\sum_{j=1}^{64}e^{r_j}}\]
+\[m(h,S)=\sum_{i\in S}p_i(h)E_i(h)\]
+\centering\small Веса из исходного $r$.
+\end{exampleblock}
+\end{columns}
+\vspace{3mm}
+\begin{alertblock}{Важная деталь OLMoE}
+В конфигурации \texttt{norm\_topk\_prob=false}: нативный softmax выполняется по всем 64 экспертам, \textbf{без} перенормировки по новой восьмёрке. Перенормировку по $S$ проверяем отдельно как абляцию.
+\end{alertblock}
+При фиксированных $(h,S,y)$ повторный Gumbel, породивший то же $S$, \textbf{не меняет} оценку NLL: дубликаты можно удалить.
+\end{frame}
+
+% 8
+\begin{frame}{Числовой пример: где появляются NLL}
+Пусть $N=3,k=2$, исходный логит $r=(2,1,0)$, а выходы экспертов -- скаляры:
+\[p=\operatorname{softmax}(r)\approx(0.665,0.245,0.090),\qquad (E_1,E_2,E_3)=(2,-1,4).\]
+\begin{columns}[T,onlytextwidth]
+\column{.49\textwidth}
+\begin{block}{Группа $S_A=\{1,2\}$}
+\[m_A=.665\cdot2+.245\cdot(-1)=1.085\]
+\[P(y\mid S_A)=\sigma(1.085)\approx.747\]
+\[\boxed{L_A\approx0.291}\]
+\end{block}
+\column{.49\textwidth}
+\begin{exampleblock}{Группа $S_B=\{1,3\}$}
+\[m_B=.665\cdot2+.090\cdot4=1.690\]
+\[P(y\mid S_B)=\sigma(1.690)\approx.844\]
+\[\boxed{L_B\approx0.170}\]
+\end{exampleblock}
+\end{columns}
+\vspace{1mm}
+\centering\Large\bfseries\color{tealx} $S_B\succ S_A$ \; (меньший NLL)
+\par
+\src{Учебная бинарная LM-head $P(y\mid S)=\sigma(m)$; числа иллюстративные, не измерения OLMoE.}
+\end{frame}
+
+% 9
+\begin{frame}[shrink=18]{Где проходит NLL и куда идёт градиент?}
+\begin{center}
+\begin{tikzpicture}[node distance=5mm and 8mm]
+\node[frozen,minimum width=3.15cm] (inp) {$(x,y)$, frozen backbone};
+\node[stepnode,below=of inp,minimum width=3.15cm] (gen) {$h$, Gumbel-группы $S_j$};
+\node[frozen,below=of gen,minimum width=3.15cm] (ffn) {Frozen FFN + LM head};
+\node[stepnode,below=of ffn,minimum width=3.15cm] (nll) {$\ell_j=-\log P(y\mid S_j)$};
+\node[select,right=3.2cm of ffn,minimum width=3.6cm] (sc) {$F_\theta(h,S^+)$ и $F_\theta(h,S^-)$};
+\node[select,below=of sc,minimum width=3.6cm] (loss) {Pairwise Ranking Loss};
+\node[select,below=of loss,minimum width=3.6cm] (bp) {$\nabla_\theta\mathcal L$ \; и update $\theta$};
+\draw[arr] (inp)--(gen);\draw[arr] (gen)--(ffn);\draw[arr] (ffn)--(nll);
+\draw[dottedarr] (nll) -| node[near start,below,align=center,font=\scriptsize]{метки $S^+\succ S^-$} (sc);
+\draw[arr] (sc)--(loss);\draw[arr] (loss)--(bp);
+\end{tikzpicture}
+\end{center}
+\begin{itemize}\item На стадии \textbf{сбора данных} NLL получают дорогим выполнением кандидатов.
+\item На стадии \textbf{обучения scorer} backprop идёт \textbf{только через $F_\theta$}, не через замороженную OLMoE.
+\end{itemize}
+\end{frame}
+
+% 10
+\begin{frame}[shrink=12]{Оптимизация сбора данных в последнем MoE-слое}
+Для фиксированного hidden state выход $E_i(h)$ не зависит от выбранной группы $S$.\vspace{2mm}
+\begin{block}{Кэшируем уникальные выходы экспертов}
+Вместо многократного вычисления $8$ FFN для каждого кандидата:
+\[
+\underbrace{M\cdot8}_{\text{без кэша: вызовы FFN}}
+\quad\longrightarrow\quad
+\underbrace{|P_t|\le32}_{\text{вычисляем уникальные FFN единожды}}.
+\]
+Для каждой группы собираем $m(h,S)=\sum_{i\in S}p_i(h)E_i(h)$ из сохранённых векторов.
+\end{block}
+\begin{enumerate}
+\item Один раз выполняем FFN экспертов из Top-32.
+\item Собираем смеси для всех кандидатных восьмёрок.
+\item Пропускаем смеси через оставшуюся замороженную часть модели и считаем NLL.
+\end{enumerate}
+\begin{alertblock}{Ограничение}
+Стоимость построения финальных logits и softmax для кандидатов остаётся; ускорение \textbf{нужно измерить}, а не считать бесплатным.
+\end{alertblock}
+\end{frame}
+
+% 11
+\begin{frame}[shrink=16]{Из NLL строим попарные предпочтения}
+Для одного $h$ получили:
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+Группа & Измеренный NLL $\downarrow$ & Роль \\\midrule
+$S_A$ & 0.291 & хуже\\
+$S_B$ & \textbf{0.170} & лучше\\
+$S_C$ & 0.415 & хуже всех\\\bottomrule
+\end{tabular}
+\end{center}
+Если $\ell(S^+)<\ell(S^-)$, сохраняем пару $(h,S^+,S^-)$.\\[2mm]
+\begin{block}{Наша целевая функция}
+\[\boxed{\mathcal L_{\mathrm{pair}}(\theta)=
+-\log\sigma\!\left(\frac{F_\theta(h,S^+)-F_\theta(h,S^-)}{\tau}\right)}\]
+\end{block}
+\begin{itemize}\item Не нужно предсказывать \textbf{точный} NLL: учим порядок групп.
+\item Можно добавлять $w_{+-}=\min(|\ell^--\ell^+|,c)$, но это уже \textbf{взвешенный ranking-loss}, отдельная абляция.
+\item Пары формируем и разбиваем на train/val/test \textbf{по документам}, не случайным образом внутри одного текста.
+\end{itemize}
+\end{frame}
+
+% 12
+\begin{frame}{Градиент Pairwise Ranking Loss: что именно учится?}
+Пусть $f_+=F_\theta(h,S^+)$, $f_-=F_\theta(h,S^-)$ и $d=(f_+-f_-)/\tau$.
+\[\mathcal L=-\log\sigma(d).\]
+\begin{block}{Производные по оценкам}
+\[\frac{\partial\mathcal L}{\partial f_+}=\frac{\sigma(d)-1}{\tau},\qquad
+  \frac{\partial\mathcal L}{\partial f_-}=\frac{1-\sigma(d)}{\tau}.\]
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\column{.49\textwidth}
+\textbf{Пример до обучения}
+\[f_+=0.3,\quad f_-=0.8,\quad \tau=1\]
+\[\mathcal L=-\log\sigma(-0.5)\approx0.974\]
+\column{.49\textwidth}
+\textbf{Обновление}
+\[\boxed{\theta\leftarrow\theta-\eta\nabla_\theta\mathcal L}\]
+Увеличивается относительная оценка хорошей группы.
+\end{columns}
+\vspace{2mm}
+\key{Заморожены:} исходный роутер $W_0$, реальные $E_i^{\mathrm{FFN}}$, остальные слои и LM head.
+\end{frame}
+
+% 13
+\begin{frame}{Deep Sets: как сеть видит целую восьмёрку}
+\begin{block}{Базовая архитектура}
+\[
+\boxed{F_\theta(h,S)=\sum_{i\in S}r_i^{(0)}(h)
++\rho_\theta\!\left(c_\theta(h),\;\sum_{i\in S}\phi_\theta(h,e_i)\right)}
+\]
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\column{.54\textwidth}
+\begin{enumerate}\setlength{\itemsep}{1.5mm}
+\item $e_i\in\mathbb R^{d_e}$: обучаемый embedding эксперта.
+\item $u_i=\phi_\theta(h,e_i)$: контекстные признаки.
+\item $z_S=\sum_{i\in S}u_i$: агрегированное представление.
+\item $\rho_\theta(c_\theta(h),z_S)$: нелинейная групповая поправка.
+\end{enumerate}
+\column{.43\textwidth}
+\begin{exampleblock}{Ключевое свойство}
+Перестановка экспертов в группе \textbf{не изменяет} score:
+\[F_\theta(h,\{1,2,3\})=F_\theta(h,\{3,1,2\}).\]
+Общие параметры $\phi,\rho$ работают для любых групп.
+\end{exampleblock}
+\end{columns}
+\src{Deep Sets: Zaheer et al., NeurIPS 2017, \url{https://arxiv.org/abs/1703.06114}}
+\end{frame}
+
+% 14
+\begin{frame}{Откуда берётся синергия в Deep Sets?}
+Пусть $E_1,E_3$ имеют признаки $(1,0)$, а $E_2,E_4$ -- $(0,1)$.
+\[z_S=\sum_{i\in S}u_i=(n_A,n_B).\]
+Допустим, нелинейная сеть научилась приближать $G_\theta(h,S)=b\,n_A n_B$.
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+Группа & Сумма $z_S$ & Групповой бонус\\\midrule
+$\{1,3\}$ & $(2,0)$ & $0$\\
+$\{2,4\}$ & $(0,2)$ & $0$\\
+$\{1,2\}$ & $(1,1)$ & $b$\\
+$\{3,4\}$ & $(1,1)$ & $b$\\\bottomrule
+\end{tabular}
+\end{center}
+\begin{exampleblock}{Интерпретация}
+Нелинейность \textbf{после суммирования} может выучить бонус за взаимодополняемость, хотя каждый $u_i$ кодируется отдельно.
+\end{exampleblock}
+\src{Учебная конструкция, не утверждение о реальных специализациях OLMoE.}
+\end{frame}
+
+% 15
+\begin{frame}{Set Transformer: явные взаимодействия до pooling}
+Для группы $S=\{i_1,\ldots,i_8\}$ формируем матрицу:
+\[X_S=[u_{i_1};\ldots;u_{i_8}]\in\mathbb R^{8\times d_e}.\]
+\begin{columns}[T,onlytextwidth]
+\column{.58\textwidth}
+\begin{block}{Self-attention внутри группы}
+\[Q=X_SW_Q,\quad K=X_SW_K,\quad V=X_SW_V\]
+\[A=\operatorname{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}\right)\]
+\[X_S'=AV.\]
+\end{block}
+\column{.39\textwidth}
+\begin{exampleblock}{Что получаем?}
+Каждый экспертный embedding преобразуется с учётом \textbf{других элементов выбранной группы}.
+После инвариантного pooling получается один score.
+\end{exampleblock}
+\end{columns}
+\vspace{2mm}
+\key{Оговорка:} attention-вес сам по себе не доказывает положительную синергию. Проверяем её через измеренный NLL.
+\src{Set Transformer: Lee et al., ICML 2019, \url{https://proceedings.mlr.press/v97/lee19d.html}}
+\end{frame}
+
+% 16
+\begin{frame}{Три уровня выразительности: какие baseline нужны?}
+\scriptsize
+\renewcommand{\arraystretch}{1.5}
+\begin{tabularx}{\textwidth}{p{2.5cm}X p{3.5cm}}
+\toprule
+\textbf{Модель} & \textbf{Скоринг группы} & \textbf{Что способна выразить}\\\midrule
+Аддитивная & $F_{\mathrm{add}}=\sum_{i\in S}a_\theta(h,i)$ & Только индивидуальные оценки\\
+Попарная & $F_{\mathrm{pair}}=\sum_i a_i+\sum_{i<j;\,i,j\in S}b_\theta(h,i,j)$ & Зависимости между двумя экспертами\\
+Deep Sets & $F=\sum_i r_i^{(0)}+\rho_\theta\left(c(h),\sum_i\phi_\theta(h,e_i)\right)$ & Нелинейные зависимости всей группы\\
+Set Transformer & $F=\sum_i r_i^{(0)}+\rho_\theta(h,\mathrm{Pool}(\mathrm{SAB}(X_S)))$ & Взаимодействия через attention\\\bottomrule
+\end{tabularx}
+\normalsize
+\vspace{4mm}
+\begin{block}{Честный эксперимент}
+Все модели получают \textbf{одни и те же} $(h,S^+,S^-)$, имеют сравнимые бюджеты параметров и одинаковый candidate pool на тесте.
+\end{block}
+\end{frame}
+
+% 17
+\begin{frame}{Инференс: одна локальная окрестность вместо миллиардов групп}
+Для нового токена известен $h$, но \textbf{неизвестен} следующий правильный токен $y$.
+\begin{enumerate}\setlength{\itemsep}{2mm}
+\item Получаем $r=W_0h$ и стартовую восьмёрку $S_0=\operatorname{TopK}(r,8)$.
+\item Строим пул $P=\operatorname{TopK}(r,32)$.
+\item Предлагаем одноэлементные замены:
+\[S'=\big(S_0\setminus\{i\}\big)\cup\{j\},\qquad i\in S_0,\;j\in P\setminus S_0.\]
+\item Вычисляем $F_\theta(h,S')$ \textbf{без выполнения} $E_i(h)$ для альтернатив.
+\item Выбираем $S^*=\arg\max_{S\in\mathcal C(h)}F_\theta(h,S)$.
+\item Выполняем только $8$ выбранных замороженных экспертов.
+\end{enumerate}
+\begin{exampleblock}{Размер окрестности}
+\[\boxed{|\mathcal C(h)|=1+8(32-8)=193}\]
+\end{exampleblock}
+\end{frame}
+
+% 18
+\begin{frame}{Стоимость поиска: качество против числа оценок}
+\begin{columns}[T,onlytextwidth]
+\column{.49\textwidth}
+\textbf{Полный 1-swap поиск из Top-$m$:}
+\[\boxed{B(m)=1+8(m-8)}\]
+\vspace{1mm}
+\begin{tabular}{lr}\toprule
+Размер пула $m$ & Оценок $F_\theta$\\\midrule
+12 & 33\\
+16 & 65\\
+24 & 129\\
+32 & 193\\
+64 & 449\\\bottomrule
+\end{tabular}
+\column{.49\textwidth}
+\textbf{Предусмотренные бюджеты:}
+\begin{itemize}\setlength{\itemsep}{2mm}
+\item $B=17$: 16 предложений + старт.
+\item $B=33$: 32 предложения + старт.
+\item $B=65$: 64 предложения + старт.
+\item $B=193$: все 1-swap соседи в Top-32.
+\end{itemize}
+\begin{block}{Ключевой компромисс}
+Больше кандидатов $\Rightarrow$ потенциально лучший маршрут, но выше стоимость scorer и риск выбора по его ошибке.
+\end{block}
+\end{columns}
+\end{frame}
+
+% 19
+\begin{frame}[shrink=15]{Как ускорить оценивание нескольких групп?}
+\begin{block}{Deep Sets: переиспользование общей суммы}
+\[u_i=\phi_\theta(h,e_i),\qquad z_{S_0}=\sum_{i\in S_0}u_i.\]
+При замене $i\to j$ не нужно заново обрабатывать всю восьмёрку:
+\[\boxed{z_{S'}=z_{S_0}-u_i+u_j}.\]
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\column{.49\textwidth}
+\begin{exampleblock}{Экономия}
+\begin{itemize}\item Кодируем $32$ кандидата-эксперта один раз.
+\item Быстро обновляем суммы для $192$ соседних групп.
+\item Батчим вызовы финальной $\rho_\theta$.
+\end{itemize}
+\end{exampleblock}
+\column{.48\textwidth}
+\begin{alertblock}{Чего это не устраняет}
+\begin{itemize}\item Стоимость $\rho_\theta$ для нескольких вариантов.
+\item Стоимость само-внимания в Set Transformer.
+\item Дополнительную задержку маршрутизации.
+\end{itemize}
+\end{alertblock}
+\end{columns}
+\end{frame}
+
+% 20
+\begin{frame}{Что уже есть в литературе, а что предлагаем мы?}
+\scriptsize
+\renewcommand{\arraystretch}{1.42}
+\begin{tabularx}{\textwidth}{p{2.65cm} X X}
+\toprule
+\textbf{Работа} & \textbf{Что уже сделано} & \textbf{В чём отличается от нашего протокола}\\\midrule
+When Are Experts Misrouted? / EPO (2026) & Контрфактические маршруты, NLL, обучение роутера по предпочтениям & Обучаемые индивидуальные logits; обычный Top-$k$ на тесте\\
+RoMA (ICLR 2026) & Router-only tuning с регуляризацией похожих задач & Согласует маршруты близких задач, а не оценивает целые кандидаты по NLL\\
+Beyond Routing / FDAA (2026) & Компактная сеть при frozen MoE; меняет веса смешивания & Не меняет состав восьмёрки; использует выходы выбранных FFN\\
+DS-MoE (2026) & Избыточность / синергия; зависимый выбор экспертов & Другая задача и гессиан-/субмодулярная оценка, не offline pairwise scorer\\
+Temporally Extended MoE (2026) & Deep Sets кодирует набор и $Q(h,S)$ & RL-контроллер для сокращения переключений между токенами\\\bottomrule
+\end{tabularx}
+\normalsize\vspace{2mm}
+\begin{alertblock}{Осторожность с новизной}
+Нельзя заявлять первенство для Deep Sets, оценки множеств или контрфактических маршрутов сами по себе. Проверяем \textbf{конкретную комбинацию} и её реальную эффективность.
+\end{alertblock}
+\end{frame}
+
+% 21
+\begin{frame}[shrink=9]{Ближайшая работа: When Are Experts Misrouted?}
+\begin{columns}[T,onlytextwidth]
+\column{.54\textwidth}
+\begin{block}{Контрфактический аудит}
+\begin{itemize}\item Исходная группа + $32$ Gumbel-Top-$k$ альтернативы.
+\item Измеряют $p(y\mid h,S)$ для замороженной модели.
+\item Строят метрики лучшего проверенного маршрута.
+\end{itemize}
+\end{block}
+\begin{exampleblock}{EPO}
+Обучают последний исходный роутер DPO-подобной objective по предпочтениям; \textbf{не} используют дополнительную $F_\theta(h,S)$ на инференсе.
+\end{exampleblock}
+\column{.43\textwidth}
+\begin{block}{OLMoE, Fragile-токены}
+\centering
+{\Huge\bfseries\color{tealx}20.8}\,п.п.\\[1mm]
+\small разница вероятности правильного токена между лучшим проверенным и стандартным маршрутом.
+\vspace{2mm}
+\[p_{\mathrm{std}}=57.3\%,\quad p_{\mathrm{best}}=78.1\%.\]
+\end{block}
+\end{columns}
+\src{Эта разница -- \emph{ретроспективный oracle gap}, не достигнутое улучшение accuracy после EPO. \url{https://arxiv.org/abs/2605.07260}}
+\end{frame}
+
+% 22a
+\begin{frame}[shrink=15]{EPO против нашего Group-Aware: формулы обучения}
+В EPO используется аддитивная лог-оценка выбранного набора:
+\[
+D_\theta(h,S^+,S^-)=\sum_{i\in S^+}\log p_{\theta,i}(h)
+-\sum_{i\in S^-}\log p_{\theta,i}(h).
+\]
+\begin{block}{DPO-подобная функция EPO}
+\[
+\boxed{\mathcal L_{\mathrm{EPO}}=-\Delta L\,\log\sigma\left(
+\beta\big(D_\theta-D_{\mathrm{ref}}\big)\right)}
+\]
+Здесь $\Delta L=L(S^-)-L(S^+)>0$ и $D_{\mathrm{ref}}$ -- оценка исходного роутера.
+\end{block}
+\begin{exampleblock}{Наше отличие}
+\[\boxed{\mathcal L_{\mathrm{ours}}=-\log\sigma\left(F_\theta(h,S^+)-F_\theta(h,S^-)\right)}\]
+$F_\theta$ -- функция \textbf{целого набора}, а не сумма индивидуальных оценок. На инференсе EPO выполняет Top-$k$, мы -- поиск групп.
+\end{exampleblock}
+\src{Формула EPO: \url{https://arxiv.org/abs/2605.07260}}
+\end{frame}
+
+% 22b
+\begin{frame}{RoMA и Beyond Routing: оптимизируют другие объекты}
+\begin{columns}[T,onlytextwidth]
+\column{.49\textwidth}
+\begin{block}{RoMA (ICLR 2026)}
+\[\mathcal L_{\mathrm{RoMA}}=\mathcal L_{\mathrm{LM}}+\lambda\mathcal L_{\mathrm{align}}\]
+\[\mathcal L_{\mathrm{align}}\sim\sum_{j\in\mathcal N(i)}w_{ij}\|r_i-r_j\|^2\]
+\begin{itemize}\item Согласует маршруты \textbf{семантически похожих задач}.
+\item Обновляет роутеры, остальные веса заморожены.
+\end{itemize}
+\end{block}
+\column{.49\textwidth}
+\begin{exampleblock}{Beyond Routing / FDAA}
+\[q_i\propto p_i\exp\left(s_\theta(h,\{E_j(h)\})_i\right)\]
+\[m'=\sum_{i\in S}w'_i E_i(h)\]
+\begin{itemize}\item \textbf{Не меняет} состав $S$.
+\item Адаптирует веса уже выполненных экспертов.
+\item Обучается по LM loss.
+\end{itemize}
+\end{exampleblock}
+\end{columns}
+\vspace{1mm}
+\key{Наш метод:} сохраняет исходные веса модели и до выполнения FFN выбирает \textbf{сам состав} $S$ по $F_\theta(h,S)$.
+\src{RoMA: \url{https://arxiv.org/abs/2511.07419}; FDAA: \url{https://arxiv.org/abs/2608.08853}}
+\end{frame}
+
+% 22c
+\begin{frame}[shrink=18]{Метрика pass@$K$: не путать с Top-8 экспертов}
+Для каждой математической задачи модель генерирует $n$ решений, из них $c$ правильных.
+\begin{block}{Оценщик pass@$K$}
+\[\boxed{\widehat{\operatorname{pass@}K}=1-\frac{\binom{n-c}{K}}{\binom nK}}\]
+Это вероятность того, что среди $K$ случайно выбранных \textbf{готовых решений} будет хотя бы одно правильное.
+\end{block}
+\begin{columns}[T,onlytextwidth]
+\column{.52\textwidth}
+\begin{tabular}{lc}\toprule
+Для $n=160,c=16$ & Значение\\\midrule
+pass@1 & 10.0\%\\
+pass@5 & 41.4\%\\
+pass@10 & 66.3\%\\\bottomrule
+\end{tabular}
+\column{.46\textwidth}
+\begin{exampleblock}{Что проверяют в EPO}
+Усредняют pass@$K$ по задачам AIME / HMMT, сравнивая стандартный и дообученный роутер. Разница \textbf{скромная}, несмотря на большой ретроспективный oracle gap.
+\end{exampleblock}
+\end{columns}
+\src{Пример с 16 из 160 -- иллюстрация формулы, а не численный результат статьи.}
+\end{frame}
+
+% 22
+\begin{frame}{Как сравнить методы на одном эксперименте?}
+\small
+\begin{tabularx}{\textwidth}{p{2.6cm} X X}
+\toprule
+\textbf{Baseline} & \textbf{Обучение} & \textbf{Инференс}\\\midrule
+Original Top-8 & Без обучения & Top-8 $(W_0h)$\\
+Additive + pairwise & Те же пары $(h,S^+,S^-)$ & Top-8 $a_\theta(h)$\\
+EPO-подобный & Контрфактические пары + reference router & Top-8 обновлённого роутера\\
+Pairwise interaction & Те же пары, $a_i+b_{ij}$ & Поиск по общим кандидатам\\
+Deep Sets (наш) & Те же пары, $F_\theta(h,S)$ & Поиск по общим кандидатам\\
+Set Transformer (наш) & Те же пары, $F_\theta(h,S)$ & Поиск по общим кандидатам\\\bottomrule
+\end{tabularx}
+\vspace{2mm}
+\begin{exampleblock}{Два протокола сравнения}
+\textbf{Чистая проверка архитектуры:} всем оценщикам один и тот же candidate pool.\\
+\textbf{Реальная система:} аддитивному роутеру доступен прямой Top-8, нашей сети -- локальный поиск; сравниваем также задержку.
+\end{exampleblock}
+\end{frame}
+
+% 23
+\begin{frame}[shrink=12]{Метрики: от ранжирования до пользы для LLM}
+\begin{columns}[T,onlytextwidth]
+\column{.49\textwidth}
+\begin{block}{Качество группового оценщика}
+\begin{itemize}
+\item Pairwise ranking accuracy на отложенных $h$.
+\item Spearman/Kendall внутри групп кандидатов.
+\item Regret относительно лучшего \emph{из проверенных} кандидатов.
+\end{itemize}
+\end{block}
+\column{.49\textwidth}
+\begin{exampleblock}{Качество полноценной модели}
+\begin{itemize}
+\item Средний next-token NLL $\downarrow$.
+\item Perplexity $\exp(\overline{\mathrm{NLL}})$ $\downarrow$.
+\item Accuracy на задачах / pass@$K$ при наличии ресурса.
+\item Дополнительная задержка и память.
+\end{itemize}
+\end{exampleblock}
+\end{columns}
+\vspace{2mm}
+\begin{block}{Доля доступного выигрыша, реализованная маршрутизатором}
+\[\boxed{R=\frac{\overline L_{\mathrm{Top8}}-\overline L_{\mathrm{ours}}}
+{\overline L_{\mathrm{Top8}}-\overline L_{\mathrm{oracle\;in\;pool}}}}\]
+\end{block}
+\src{$R$ считаем на общих проверенных кандидатах и с ненулевым знаменателем; разделение по документам обязательно.}
+\end{frame}
+
+% 24
+\begin{frame}{Три ключевые гипотезы и проверки}
+\begin{enumerate}\setlength{\itemsep}{4mm}
+\item \textbf{H1: полезные альтернативы существуют.}\\[.5mm]
+$H=\overline L(S_0)-\overline{\min_{S\in\mathcal C}L(S)}>0$ на отложенных данных.
+\item \textbf{H2: взаимодействия предсказуемы.}\\[.5mm]
+Deep Sets / Set Transformer обобщают ranking предпочтений лучше параметрически сопоставимого аддитивного baseline.
+\item \textbf{H3: улучшения реализуются при инференсе.}\\[.5mm]
+Выбранные $S^*$ уменьшают реальный средний NLL, а выигрыш оправдывает стоимость поиска.
+\end{enumerate}
+\begin{alertblock}{Не путать}
+$\mathrm{H1}\not\Rightarrow\mathrm{H2}$ и $\mathrm{H2}\not\Rightarrow\mathrm{H3}$. Oracle gap по известному правильному токену \textbf{не} равен достижимому выигрышу во время генерации.
+\end{alertblock}
+\end{frame}
+
+% 25
+\begin{frame}{Абляции и угрозы валидности}
+\begin{columns}[T,onlytextwidth]
+\column{.49\textwidth}
+\begin{block}{Что обязательно варьировать}
+\begin{itemize}\item $B\in\{17,33,65,193\}$ -- бюджет кандидатов.
+\item Deep Sets против Set Transformer.
+\item Аддитивный против попарного baseline.
+\item Размер и разнообразие контрфактических данных.
+\item Нативные веса OLMoE vs перенормировка внутри $S$.
+\end{itemize}
+\end{block}
+\column{.49\textwidth}
+\begin{alertblock}{Главные риски}
+\begin{itemize}\item Слабое обобщение $F_\theta(h,S)$ на новые $h$.
+\item Эксплуатация ошибок scorer при $\max_S F_\theta$.
+\item Разные distributions кандидатов train/test.
+\item «Лёгкие» токены маскируют эффект.
+\item Накладные расходы могут перевесить пользу.
+\end{itemize}
+\end{alertblock}
+\end{columns}
+\vspace{2mm}
+\key{Защита:} document-level split, общие кандидаты, повторные seed, bootstrap доверительные интервалы по документам, фиксация протокола вмешательства.
+\end{frame}
+
+% 26
+\begin{frame}{Ресурсы и практический план}
+\begin{columns}[T,onlytextwidth]
+\column{.53\textwidth}
+\begin{block}{Инфраструктура}
+\begin{itemize}\item GPU: \textbf{RTX 3090 24 GB}, frozen OLMoE.
+\item BF16: около \textbf{14 GB} только под 7B весов.
+\item RAM: желательно 32 GB; диск: 50--100 GB.
+\item При дефиците VRAM -- quantization / CPU offload и маленькие batch.
+\end{itemize}
+\end{block}
+\column{.44\textwidth}
+\begin{exampleblock}{Ориентиры, не измерения}
+\begin{tabular}{lr}
+\toprule
+Фаза & GPU-часы\\\midrule
+Smoke test & 2--5\\
+Сбор данных & 5--20\\
+Обучение scorer & 2--8\\
+Тесты и абляции & 10--40\\\bottomrule
+\end{tabular}
+\end{exampleblock}
+\end{columns}
+\vspace{3mm}
+\begin{alertblock}{Сначала дешёвый пилот}
+1--2 тыс. токенов, 16--32 кандидата, последний MoE-слой. Замерить реальную скорость и качество до расширения датасета.
+\end{alertblock}
+\end{frame}
+
+% 27
+\begin{frame}[shrink=9]{Дорожная карта: от пилота к результату для диплома}
+\small
+\begin{tabularx}{\textwidth}{p{2.2cm} X p{3.05cm}}
+\toprule
+\textbf{Этап} & \textbf{Действия} & \textbf{Решение о продолжении}\\\midrule
+1. Инструментирование & Хуки последнего MoE-слоя, воспроизведение Top-8, ручная замена маршрута & NLL воспроизводится\\
+2. Контрфактические данные & 1--2 тыс. токенов, альтернативы Top-32, кэш FFN & Есть ненулевой oracle gap\\
+3. Baselines & Additive, pairwise, Deep Sets, Set Transformer & Ranking лучше случайного и базового\\
+4. Реальный инференс & 17/33/65/193 кандидата, NLL, latency & Есть прирост при оправданной цене\\
+5. Абляции и отчёт & Несколько seed, доверительные интервалы, анализ ошибок & Воспроизводимый вывод\\\bottomrule
+\end{tabularx}
+\vspace{3mm}
+\begin{exampleblock}{Планируемый масштаб}
+Примерно \textbf{3--5 недель} активной работы; сроки и GPU-часы уточняем \textbf{после пилота}. Это план исследования, а не обещанный результат.
+\end{exampleblock}
+\end{frame}
+
+% 28
+\begin{frame}{Предполагаемый научный вклад}
+\begin{enumerate}\setlength{\itemsep}{3mm}
+\item \textbf{Данные:} контрфактические предпочтения между \emph{целыми} группами экспертов последнего слоя предобученной frozen OLMoE.
+\item \textbf{Модель:} обучение контекстной функции $F_\theta(h,S)$ на pairwise loss, а не дообучение только индивидуальных logits.
+\item \textbf{Поиск:} бюджетированная локальная оптимизация маршрута и измерение trade-off между NLL и вычислительной стоимостью.
+\item \textbf{Научная проверка:} контролируемое сравнение аддитивной, попарной и нелинейной функции целой группы.
+\end{enumerate}
+\begin{block}{Исследовательский вопрос}
+\centering
+\textbf{Когда и насколько контекстно-зависимый score всей группы эффективнее индивидуального Top-$k$ при замороженных экспертах?}
+\end{block}
+\src{Это гипотеза и экспериментальный план; абсолютная новизна алгоритма требует дальнейшей проверки литературы.}
+\end{frame}
+
+% 29
+\begin{frame}{Источники (I): основные методы и модели}
+\scriptsize
+\begin{enumerate}\setlength{\itemsep}{2.3mm}
+\item Yoon et al. (2026). \emph{When Are Experts Misrouted? Counterfactual Routing Analysis in Mixture-of-Experts Language Models}.\\\url{https://arxiv.org/abs/2605.07260}
+\item Harvey et al. (2025). \emph{Optimizing MoE Routers: Design, Implementation, and Evaluation in Transformer Models}.\\\url{https://arxiv.org/abs/2506.16419}
+\item OLMoE (2024). \emph{OLMoE: Open Mixture-of-Experts Language Models}.\\\url{https://arxiv.org/abs/2409.02060}
+\item OLMoE checkpoint and model configuration.\\\url{https://huggingface.co/allenai/OLMoE-1B-7B-0924}
+\item Zaheer et al. (2017). \emph{Deep Sets}. NeurIPS.\\\url{https://arxiv.org/abs/1703.06114}
+\item Lee et al. (2019). \emph{Set Transformer}. ICML.\\\url{https://proceedings.mlr.press/v97/lee19d.html}
+\end{enumerate}
+\end{frame}
+
+% 30
+\begin{frame}{Источники (II): близкие исследования 2025--2026}
+\scriptsize
+\begin{enumerate}\setcounter{enumi}{6}\setlength{\itemsep}{2.3mm}
+\item \emph{Routing Manifold Alignment Improves Generalization of Mixture-of-Experts LLMs} (RoMA). ICLR 2026.\\\url{https://arxiv.org/abs/2511.07419}
+\item Li (2026). \emph{Beyond Routing: Decoupling Expert Dispatch and Aggregation in Sparse Mixture-of-Experts}.\\\url{https://arxiv.org/abs/2608.08853}
+\item Lin et al. (2026). \emph{Redundancy Meets Synergy: Dependency-aware Expert Selection for MoE via Submodular Optimization}.\\\url{https://arxiv.org/abs/2610.00558}
+\item Shen, Henderson (2026). \emph{Temporally Extended Mixture-of-Experts Models}.\\\url{https://arxiv.org/abs/2604.20156}
+\item Zhao et al. (2026). \emph{ProbMoE: Differentiable Probabilistic Routing for Mixture-of-Experts}. ICML.\\\url{https://proceedings.mlr.press/v306/zhao26ap.html}
+\end{enumerate}
+\end{frame}
+
+% 31
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+\fill[navy] (current page.south west) rectangle (current page.north east);
+\fill[tealx!28] ([xshift=1.4cm,yshift=-1.6cm]current page.north east) circle (3.2cm);
+\end{tikzpicture}
+\vspace{1.0cm}
+\centering
+{\color{white}\LARGE\bfseries Главное уравнение проекта\par}
+\vspace{1cm}
+{\color{white}\Large $\displaystyle F_\theta(h,S)=\sum_{i\in S}r_i^{(0)}(h)+G_\theta(h,S)$\par}
+\vspace{.5cm}
+{\color{white!85}\large $\displaystyle S^*=\arg\max_{S\in\mathcal C(h)}F_\theta(h,S)$\par}
+\vspace{1.0cm}
+{\color{white!82}Мы проверяем, помогает ли обучаемая совместная полезность\\ выбирать лучшие восьмёрки \textbf{до} выполнения экспертов.\par}
+\end{frame}
+\end{document}

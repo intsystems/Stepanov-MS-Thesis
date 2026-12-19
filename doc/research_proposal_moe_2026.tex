@@ -1,0 +1,224 @@
+% !TeX program = xelatex
+% UTF-8. Сборка XeLaTeX.
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb}
+\IfFontExistsTF{Liberation Serif}{\setmainfont{Liberation Serif}}{\setmainfont{DejaVu Serif}}
+\usepackage[russian]{babel}
+\usepackage[margin=24mm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=*}
+\setlength{\parskip}{0.35em}
+\setlength{\emergencystretch}{3em}
+\title{\textbf{Research Proposal}\\[0.5em]
+Исследование методов адаптивной маршрутизации\\
+в архитектурах Mixture-of-Experts\\[0.5em]
+\large Research on Adaptive Routing Methods
+in Mixture-of-Experts Architectures}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\section{Исследовательская проблема}
+
+В архитектурах Mixture-of-Experts (MoE) маршрутизация часто
+основана на выборе фиксированного числа экспертов с наибольшими
+индивидуальными оценками~\cite{shazeer}. Однако индивидуальные
+оценки экспертов не всегда отражают полезность их совместного
+использования, а фиксированное число активных экспертов ограничивает
+возможность адаптивного распределения вычислительных ресурсов.
+
+Кроме того, увеличение числа активных экспертов и изменение
+весов их участия не обязательно приводят к улучшению качества
+предсказаний.
+
+\textbf{Исследовательская проблема} заключается в определении
+принципов выбора оптимальной комбинации экспертов, их количества
+и весов участия при фиксированных параметрах экспертов с учётом
+качества предсказаний, вычислительной сложности и устойчивости
+к интервенциям.
+
+Дополнительную сложность представляет то, что фактическое качество
+альтернативных маршрутов может быть оценено на размеченных данных,
+тогда как при применении модели решение о маршрутизации должно
+приниматься до получения целевого ответа.
+
+\section{Существующие исследования}
+
+Современные исследования рассматривают отдельные аспекты данной
+проблемы:
+\begin{itemize}
+  \item \textbf{When Are Experts Misrouted? (EPO)}~\cite{epo} ---
+  контрфактическая оценка маршрутов и дообучение роутера при
+  замороженных экспертах.
+  \item \textbf{RoMA}~\cite{roma} --- повышение качества модели
+  посредством дообучения маршрутизаторов.
+  \item \textbf{ProbMoE}~\cite{probmoe} --- вероятностный выбор
+  экспертных групп фиксированной и переменной мощности.
+  \item \textbf{Modular Networks}~\cite{modular} --- вероятностная
+  постановка выбора вычислительных модулей.
+  \item \textbf{DS-MoE}~\cite{dsmoe} --- учёт взаимодополняемости
+  и избыточности при отборе компактного множества экспертов.
+  \item \textbf{Beyond Routing}~\cite{beyond} --- разделение
+  механизмов выбора экспертов и агрегации их выходов.
+  \item \textbf{DRMoET}~\cite{drmoet} --- повышение устойчивости
+  модели к неоптимальной маршрутизации в процессе обучения.
+  \item \textbf{Causal LLM Routing}~\cite{causal} --- каузальный
+  подход к оптимизации качества и стоимости при выборе целых
+  языковых моделей.
+\end{itemize}
+
+Дополнительные подходы включают сравнение архитектур
+маршрутизаторов~\cite{optimizing}, использование информации
+из механизма внимания~\cite{aar}, обучение маршрутизации
+с учётом ошибки предсказания~\cite{ceguided}, динамический
+выбор количества экспертов~\cite{dynamic}, управление
+частотой переключения экспертных групп~\cite{temporal}
+и распределение вычислительного бюджета между
+LoRA-адаптерами~\cite{vimoe}.
+
+Открытым для данного исследования остаётся вопрос о том,
+как совместно выбирать состав, количество и веса участия
+экспертов при замороженной MoE и при каких условиях такой
+подход обеспечивает более благоприятный компромисс между
+качеством, стоимостью и устойчивостью, чем существующие методы.
+
+\section{Цель исследования}
+
+Разработка математических моделей и методов адаптивной маршрутизации
+в архитектурах Mixture-of-Experts, позволяющих управлять использованием
+экспертов без изменения их параметров.
+
+Основные исследовательские вопросы:
+\begin{enumerate}
+  \item Как учитывать взаимодействия между экспертами при выборе
+  их комбинаций?
+  \item Как определять необходимое число активных экспертов и веса
+  их участия?
+  \item Как использовать байесовский подход для обучения адаптивного
+  маршрутизатора?
+  \item Как обеспечить компромисс между качеством предсказаний,
+  вычислительной сложностью и устойчивостью к интервенциям?
+\end{enumerate}
+
+\section{Текущие исследования}
+
+В настоящее время в рамках магистерской работы рассматривается
+байесовская постановка совместного выбора группы экспертов
+при фиксированных параметрах предобученной MoE.
+
+Пусть $x$ --- префикс текста, $y$ --- наблюдаемый следующий токен,
+$\mathcal S_k$ --- множество групп из $k$ экспертов,
+$r_i(x)$ --- логит исходного роутера для эксперта $i$,
+а $p_S(y\mid x)$ --- вероятность токена $y$ при принудительном
+выборе группы $S$ и фиксированном правиле агрегации выходов.
+
+На основе оценок исходного маршрутизатора строится априорное
+распределение~\cite{probmoe}:
+\[
+  \pi_k(S\mid x)\propto
+  \exp\left(\sum_{i\in S}r_i(x)\right),
+  \qquad S\in\mathcal S_k.
+\]
+
+Оценка альтернативных маршрутов позволяет определить апостериорное
+распределение во вспомогательной вероятностной модели:
+\[
+  q_y(S\mid x)=
+  \frac{\pi_k(S\mid x)p_S(y\mid x)}
+       {\sum_{T\in\mathcal S_k}\pi_k(T\mid x)p_T(y\mid x)}.
+\]
+
+Пусть $S_0$ --- исходная группа Top-$k$, а
+$G_S(x,y)=\log[p_S(y\mid x)/p_{S_0}(y\mid x)]$ ---
+выигрыш альтернативного маршрута по логарифму правдоподобия.
+Получено соотношение между апостериорными шансами и выигрышем:
+\[
+  \log\frac{q_y(S\mid x)}{q_y(S_0\mid x)}
+  =
+  G_S(x,y)-
+  \log\frac{\pi_k(S_0\mid x)}{\pi_k(S\mid x)}.
+\]
+
+Альтернативная группа получает более высокую апостериорную
+вероятность, если её выигрыш превышает априорное преимущество
+штатного маршрута.
+
+В рамках данной постановки исследуются различные функции потерь
+для обучения вероятностного маршрутизатора, который использует
+правдоподобия альтернативных маршрутов при обучении, но не наблюдает
+целевой токен при инференсе. Полученные на текущем этапе
+теоретические результаты подлежат экспериментальной проверке.
+
+\section{Методы исследования}
+
+Вероятностное моделирование, байесовский вывод, дискретная
+и многокритериальная оптимизация, контрфактический анализ
+и вычислительные эксперименты на предобученных MoE.
+
+\begin{thebibliography}{99}
+\small
+\bibitem{shazeer}
+Shazeer N. et al.
+\href{https://arxiv.org/abs/1701.06538}{Outrageously Large Neural Networks:
+The Sparsely-Gated Mixture-of-Experts Layer}. 2017.
+\bibitem{epo}
+Yoon Y., Wang S., Chen W., Ok J.
+\href{https://arxiv.org/abs/2605.07260}{When Are Experts Misrouted?
+Counterfactual Routing Analysis in Mixture-of-Experts Language Models}. 2026.
+\bibitem{roma}
+Li Z., Li Z., Zhou T.
+\href{https://proceedings.iclr.cc/paper_files/paper/2026/hash/249b8d8f41970822651435629e68a6e1-Abstract-Conference.html}{Routing Manifold Alignment
+Improves Generalization of Mixture-of-Experts LLMs}. ICLR, 2026.
+\bibitem{optimizing}
+Harvey D. F., Weale G., Yilmaz B.
+\href{https://arxiv.org/abs/2506.16419}{Optimizing MoE Routers:
+Design, Implementation, and Evaluation in Transformer Models}. 2025.
+\bibitem{aar}
+Kosmopoulou D. et al.
+\href{https://arxiv.org/abs/2609.20974}{Attention-Aware Routing:
+Coupling Routing and Attention in MoEs}. 2026.
+\bibitem{ceguided}
+Nahshan Y., Daniel N., Goldberger J., Shavit Y.
+\href{https://arxiv.org/abs/2609.37751}{Cross-Entropy Guided Routing
+in Mixture-of-Experts Large Language Models}. 2026.
+\bibitem{modular}
+Kirsch L., Kunze J., Barber D.
+\href{https://arxiv.org/abs/1811.05249}{Modular Networks:
+Learning to Decompose Neural Computation}. NeurIPS, 2018.
+\bibitem{probmoe}
+Zhao H., Shao Z., Van den Broeck G., Zeng Z.
+\href{https://proceedings.mlr.press/v306/zhao26ap.html}{ProbMoE:
+Differentiable Probabilistic Routing for Mixture-of-Experts}. ICML, 2026.
+\bibitem{dynamic}
+Huang Q. et al.
+\href{https://arxiv.org/abs/2403.07652}{Harder Tasks Need More Experts:
+Dynamic Routing in MoE Models}. 2024.
+\bibitem{dsmoe}
+Lin Z. et al.
+\href{https://arxiv.org/abs/2610.00558}{Redundancy Meets Synergy:
+Dependency-aware Expert Selection for MoE via Submodular Optimization}. 2026.
+\bibitem{beyond}
+Li Z.
+\href{https://arxiv.org/abs/2608.08853}{Beyond Routing:
+Decoupling Expert Dispatch and Aggregation in Sparse Mixture-of-Experts}. 2026.
+\bibitem{temporal}
+Shen Z., Henderson P.
+\href{https://arxiv.org/abs/2604.20156}{Temporally Extended
+Mixture-of-Experts Models}. 2026.
+\bibitem{drmoet}
+Teng X., Li M., Wen H.
+\href{https://arxiv.org/abs/2610.07207}{Distributionally Robust
+Mixture-of-Experts Training}. 2026.
+\bibitem{vimoe}
+Saliencro T. et al.
+\href{https://arxiv.org/abs/2608.02528}{Uncertainty Is Not Enough:
+Value-of-Information Routing for Mixtures of LoRA Experts}. 2026.
+\bibitem{causal}
+Tsiourvas A., Sun W., Perakis G.
+\href{https://proceedings.neurips.cc/paper_files/paper/2025/hash/357774d53e5ee21c5f08ba779e3b5dd9-Abstract-Conference.html}{Causal LLM Routing:
+End-to-End Regret Minimization from Observational Data}. NeurIPS, 2025.
+\end{thebibliography}
+\end{document}

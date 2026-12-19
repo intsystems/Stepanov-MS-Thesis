@@ -1,0 +1,54 @@
+{
+  "model": "SA0901/tiny-qwen-moe-tinystories",
+  "model_rev": "f387d0246ea3bbc6161fa5c67e159b3242e73da4",
+  "data": "roneneldan/TinyStories",
+  "data_rev": "f54c09fd23315a6f9c86f9dc80f725de7d8f9c64",
+  "validation_file": "data/validation-00000-of-00001-869c898b519ad725.parquet",
+  "seed": 42,
+  "full": true,
+  "quick_check": false,
+  "first_stories": 2000,
+  "positions": 5,
+  "min_prefix": 8,
+  "pair_chunk": 30,
+  "precision": "float32",
+  "bootstrap": 2000,
+  "pilot_steps": 40,
+  "pilot_lr": 0.001,
+  "pilot_best_step": 40,
+  "pilot_split": [
+    0.6,
+    0.15,
+    0.25
+  ],
+  "gpu": "Tesla T4",
+  "python": "3.13.18",
+  "versions": {
+    "torch": "2.14.1+cu130",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "matplotlib": "3.10.0",
+    "datasets": "5.0.1",
+    "transformers": "5.24.1",
+    "tokenizers": "0.23.3",
+    "huggingface_hub": "1.33.0",
+    "pyarrow": "23.0.1"
+  },
+  "model2_mode": "greedy",
+  "n_train": 2000,
+  "n_valid": 500,
+  "n_test": 1000,
+  "batch": 64,
+  "epochs": 5,
+  "learning_rates": [
+    0.0001,
+    0.0003
+  ],
+  "train_source": "datasets-stream",
+  "train_files": [
+    "data/train-00000-of-00004-2d5a1467fff1081b.parquet",
+    "data/train-00001-of-00004-5852b56a2bd28fd9.parquet",
+    "data/train-00002-of-00004-a26307300439e943.parquet",
+    "data/train-00003-of-00004-d243063613e5a057.parquet"
+  ]
+}

@@ -1,0 +1,132 @@
+% Предложение темы НИР: контрфактический групповой роутинг MoE
+% Сборка: xelatex -interaction=nonstopmode group_aware_router_research_note.tex (дважды)
+\documentclass[a4paper,10pt]{article}
+\usepackage[left=18mm,right=18mm,top=14mm,bottom=14mm]{geometry}
+\usepackage{fontspec}
+\setmainfont{DejaVu Serif}
+\setsansfont{DejaVu Sans}
+\usepackage[english,main=russian]{babel}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\definecolor{navy}{HTML}{20314A}
+\definecolor{teal}{HTML}{087F80}
+\definecolor{graytext}{HTML}{526170}
+\hypersetup{unicode=true,bookmarksopen=false,colorlinks=true,urlcolor=teal,linkcolor=navy,pdftitle={Контрфактическая оценка комбинаций экспертов MoE: предложение НИР},pdfauthor={Исследовательская записка}}
+\titleformat{\section}{\color{navy}\sffamily\bfseries\large}{\thesection.}{0.65em}{}
+\titlespacing*{\section}{0pt}{4pt}{2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.5pt}
+\linespread{0.965}
+\setlength{\emergencystretch}{2em}
+\setlength{\jot}{2pt}
+\setlist[itemize]{topsep=2pt,itemsep=1pt,leftmargin=1.35em}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{graytext}\sffamily Предложение НИР \textbar{} Group-Aware MoE Routing}
+\fancyhead[R]{\footnotesize\color{graytext}\sffamily Ноябрь 2026}
+\fancyfoot[C]{\footnotesize\color{graytext}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\begin{document}
+\begin{center}
+{\Large\sffamily\bfseries\color{navy}Контрфактическая оценка комбинаций\\[-1pt] экспертов в Mixture-of-Experts}\par\vspace{5pt}
+{\small\sffamily\color{graytext}Предлагаемая тема НИР: постановка, научная опора, метод и проверяемые гипотезы}
+\end{center}
+\vspace{2pt}
+
+\section{Мотивация: почему недостаточно обычного Top-$k$?}
+В стандартном MoE токен со скрытым представлением $h\in\mathbb R^d$ направляется к $k$ экспертам из $N$: роутер вычисляет логиты $r(h)=Wh$ и выбирает
+\begin{equation}
+\label{eq:topk}
+S_0(h)=\operatorname{TopK}(r(h),k)
+=\underset{|S|=k}{\arg\max}\;\sum_{i\in S}r_i(h).
+\end{equation}
+Таким образом, \emph{критерий выбора} аддитивен: он не оценивает явно, насколько эксперты полезны \textbf{вместе}. При этом потери модели зависят от их совместного выхода, и две высоко оценённые индивидуально экспертные сети могут оказаться избыточными. Это не означает, что предобучение MoE вообще игнорирует взаимодействия: они косвенно влияют на общий языковой loss, но не представлены отдельным членом функции выбора.
+
+\section{На какую статью опираемся}
+\textbf{Yoon et al. (2026), \emph{When Are Experts Misrouted? Counterfactual Routing Analysis in Mixture-of-Experts Language Models}} [1]. Авторы фиксируют модель, сравнивают исходный Top-$k$ с равными по числу экспертов альтернативами для \emph{того же токена}, получают их через Gumbel-Top-$k$ и измеряют next-token cross-entropy (CE). Они показывают, что на трудных токенах внутри множества альтернатив нередко есть маршруты с меньшим CE.
+
+В предложенном ими методе \textbf{Expert Preference Optimization (EPO)} обновляется только роутер последнего MoE-слоя; эксперты и остальной backbone остаются замороженными. EPO использует DPO-подобную функцию потерь с весом, равным выигрышу по CE:
+\begin{equation}
+\label{eq:epo}
+\ell_t^{\mathrm{EPO}}=-\Delta_t\log\sigma\!\left[\beta\bigl(D_{\theta,t}-D_{\mathrm{ref},t}\bigr)\right],
+\qquad \Delta_t=\max\{0,L_t(S^-)-L_t(S^+)\},
+\end{equation}
+где $D$ --- разность логарифмических оценок хорошей и плохой группы. Но на инференсе EPO по-прежнему использует обычный Top-$k$ по индивидуальным логитам.
+
+\section{Предлагаемая модификация: оценщик целого набора}
+Предлагаем \textbf{не менять исходный роутер}, а обучать небольшую дополнительную нейросеть $F_\theta(h,S)$, которая по контексту $h$ и выбранной группе $S$ оценивает её относительную полезность:
+\begin{equation}
+\label{eq:group}
+\boxed{
+F_\theta(h,S)=
+\underbrace{\sum_{i\in S}r_i^{(0)}(h)}_{\text{аддитивная оценка исходного роутера}}
++\underbrace{G_\theta(h,S)}_{\text{поправка на состав группы}},\qquad r^{(0)}=W_0h.
+}
+\end{equation}
+Для $G_\theta$ можно использовать \textbf{Deep Sets} или \textbf{Set Transformer}. Пример Deep Sets:
+\begin{equation}
+\label{eq:deepsets}
+G_\theta(h,S)=\rho_\theta\!\left(c_\theta(h),\ \sum_{i\in S}\phi_\theta(h,e_i)\right),
+\end{equation}
+где $e_i$ --- обучаемый эмбеддинг идентификатора эксперта, а нелинейность $\rho_\theta$ позволяет моделировать зависимость качества от состава группы. Set Transformer дополнительно использует self-attention между представлениями выбранных экспертов. \textbf{Гипотеза:} такая модель может лучше предсказывать относительный NLL альтернативных наборов, чем аддитивные оценки.
+
+\section{Получение данных и функция потерь}
+Для каждого токена на фиксированном тексте (\emph{teacher forcing}) получаем $h_t$ и правильный следующий токен $y_{t+1}$. Генерируем исходную Top-$k$ и альтернативные наборы $S$, затем выполняем \emph{контрфактическое} переключение маршрута в замороженной модели:
+\begin{equation}
+\label{eq:nll}
+L_t(S)=-\log P_{\mathrm{frozen}}\bigl(y_{t+1}\mid x_{\le t};\,\mathrm{route}_t=S\bigr).
+\end{equation}
+Для пар из \emph{одного и того же} $h_t$ с $L_t(S^+)<L_t(S^-)$ обучаем только параметры $\theta$:
+\begin{equation}
+\label{eq:pair}
+\boxed{\mathcal L_{\mathrm{pair}}(\theta)=
+-\frac1{|\mathcal P|}\sum_{(h_t,S^+,S^-)\in\mathcal P}
+\log\sigma\!\left(\frac{F_\theta(h_t,S^+)-F_\theta(h_t,S^-)}{\tau}\right).}
+\end{equation}
+При teacher forcing и замене маршрута \textbf{только последнего MoE-слоя} токенные потери на фиксированной последовательности не зависят от маршрутов других позиций; однако это не гарантирует улучшения качества \emph{свободной генерации}, где токены и будущие контексты зависят от предыдущих предсказаний.
+
+
+\section{Как используется оценщик при инференсе}
+В качестве первой модели рассматриваем \textbf{OLMoE-1B-7B-0924} [4]: $N=64$, $k=8$, исходные веса заморожены. Исходный роутер выдаёт $S_0=\operatorname{TopK}(W_0h,8)$. В пуле Top-32 предлагаем альтернативные восьмёрки с одной заменой: $8\cdot(32-8)=192$ вариантов, плюс исходный набор (итого \textbf{193 группы}). Выбираем
+\begin{equation}
+\label{eq:infer}
+\boxed{S^*(h)=\underset{S\in\mathcal C(h)}{\arg\max}\, F_\theta(h,S).}
+\end{equation}
+На каждом токене оцениваются многие группы \emph{маленькой сетью}; полноценные экспертные FFN выполняются только для выбранной восьмёрки. Проверим меньшие бюджеты --- 17, 33, 65 кандидатов --- и кэширование представлений $\phi_\theta(h,e_i)$ для ускорения Deep Sets. Дополнительная задержка маршрутизации должна измеряться, а не предполагаться пренебрежимой.
+
+\section{План первого эксперимента и сравнения}
+\begin{itemize}
+\item \textbf{Данные.} Начать с небольшого пилота (сотни--тысячи токенов); для одного $h_t$ сформировать альтернативы Gumbel-Top-$k$, собрать реальные NLL и обучающие предпочтения. Разделить данные на train/test \emph{по документам}, чтобы исключить утечку соседних токенов.
+\item \textbf{Базовые методы.} Исходный Top-8; обучаемый аддитивный роутер (Linear/MLP); EPO или сопоставимый DPO-подобный baseline; модель с попарными взаимодействиями $\sum_i a_\theta(h,i)+\sum_{i<j} b_\theta(h,i,j)$; Deep Sets и Set Transformer. Для корректного сравнения использовать одинаковые контрфактические данные и бюджеты поиска.
+\item \textbf{Метрики.} Точность парных предпочтений (ranking accuracy), тестовый next-token NLL и perplexity, выигрыш относительно Top-8, задержка и память; отдельно --- качество генерируемых ответов.
+\item \textbf{Техническая аккуратность.} В исходной OLMoE используется \texttt{norm\_topk\_prob}=false [4]: при смене группы сохраняем веса смешивания, вычисленные из исходных логитов роутера, без добавленного Gumbel-шума. Другие схемы перенормировки рассматриваем как абляции. В статье [1] используется иной, instruction-tuned чекпойнт OLMoE; это нужно учитывать при сопоставлении чисел.
+\end{itemize}
+
+\section{Что будет считаться исследовательским результатом}
+Предлагаем проверить три гипотезы:
+\begin{itemize}
+\item \textbf{H1:} при фиксированном вычислительном бюджете существуют контрфактические группы с меньшим NLL, чем стандартная Top-8;
+\item \textbf{H2:} групповая модель предсказывает предпочтения на новых текстах лучше аддитивного роутера и, возможно, попарной модели;
+\item \textbf{H3:} применение предсказанных групп на инференсе улучшает тестовый NLL достаточно, чтобы оправдать дополнительную стоимость поиска.
+\end{itemize}
+\textbf{Ограничение:} при обучении метка предпочтения использует известный правильный токен, а на инференсе $F_\theta$ его не видит. Поэтому «оракульная» лучшая восьмёрка не равна достижимому качеству обученного оценщика. Pairwise accuracy также не гарантирует улучшения NLL. Отрицательный результат, например превосходство попарной модели над Deep Sets, тоже поможет выяснить, какие взаимодействия действительно предсказуемы.
+
+\section{Научная новизна и вычислительные ресурсы}
+Контрфактические предпочтения уже используются в EPO [1], а Deep Sets-представление группы экспертов --- в работе \emph{Temporally Extended MoE} [2]; синергия и избыточность также исследуются в DS-MoE [3]. Поэтому \textbf{новизна не в самих Deep Sets или pairwise loss}. Предлагаемый вклад --- эмпирически проверить \emph{отдельный контекстный групповой оценщик, обученный по NLL-предпочтениям в полностью замороженной MoE, с ограниченным поиском альтернативных маршрутов}.
+
+Основная нагрузка приходится на сбор контрфактических NLL: обучение небольшой $F_\theta$ существенно дешевле. Первый пилот можно пытаться выполнить на Kaggle/Colab с GPU T4 и квантованием модели; для контрольных экспериментов в BF16 и воспроизводимых серий полезен GPU с большей памятью (например, кафедральный). Достаточность бесплатных квот и фактическую скорость ещё предстоит проверить.
+
+\vspace{5pt}
+{\small\sffamily\bfseries\color{navy}Ключевые источники}\par\vspace{-4pt}
+\begin{enumerate}[leftmargin=1.8em,itemsep=0pt,topsep=2pt,parsep=0pt]\footnotesize
+\item Yoon, Wang, Chen, Ok (2026). \emph{When Are Experts Misrouted?}\ \href{https://arxiv.org/abs/2605.07260}{arXiv:2605.07260}.
+\item Shen, Henderson (2026). \emph{Temporally Extended Mixture-of-Experts Models}.\ \href{https://arxiv.org/abs/2604.20156}{arXiv:2604.20156}.
+\item \emph{Redundancy Meets Synergy} (2026).\ \href{https://arxiv.org/abs/2610.00558}{arXiv:2610.00558}.
+\item Ai2. \emph{OLMoE-1B-7B-0924, configuration}.\ \href{https://huggingface.co/allenai/OLMoE-1B-7B-0924/blob/main/config.json}{Hugging Face}.
+\end{enumerate}
+\end{document}
