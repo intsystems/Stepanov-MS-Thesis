@@ -60,7 +60,7 @@ q(S\mid x,y)=\frac{\pi(S\mid x)p_S(y\mid x)}{\sum_{T\in\Sk}\pi(T\mid x)p_T(y\mid
 \end{frame}
 \begin{frame}{Теоретические результаты: обучение роутера}
 \small
-\textbf{Задача.} Научить роутер приближать $q(S\mid x,y)$, используя только префикс $x$. Обучаем логиты $z=W_\theta h(x)$:
+\textbf{Задача.} Обучить роутер $\rho_\theta(S\mid x)$ приближать апостериорное распределение $q(S\mid x,y)$. На вход роутера подаётся префикс $x$, а наблюдаемый токен $y$ используется для вычисления функции потерь. Обучаем логиты $z=W_\theta h(x)$:
 \[
 \rho_\theta(S\mid x)=\frac{\exp(\sum_{i\in S}z_i)}{\sum_{T\in\Sk}\exp(\sum_{j\in T}z_j)}.
 \]
