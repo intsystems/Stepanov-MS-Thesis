@@ -1,22 +1,14 @@
 from pathlib import Path
-import pandas as pd
 import numpy as np
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter, FixedLocator
+from mylib.results import load_elbo_results
 
 root = Path(__file__).resolve().parent
-history = pd.read_csv(root.parent / 'upload/history.csv')
-selection = pd.read_csv(root.parent / 'upload/selection.csv').set_index('model')
-summary = pd.read_csv(root.parent / 'upload/test_summary.csv').set_index('model')
-lr = selection.loc[3,'lr']
-epoch = int(selection.loc[3,'epoch'])
-p = history[(history.model == 3) & np.isclose(history.lr, lr)].pivot(index='epoch',columns='split',values='kl')
-before, after = summary.loc[[1,3],'kl']
-gain = 100*(before-after)/before
-assert p.index.tolist() == list(range(6)) and epoch == 4
-assert np.isclose(before-after, summary.loc[3,'kl_gain'])
+p, epoch, before, after = load_elbo_results(root.parent / 'results/03_routers')
+gain = 100 * (before - after) / before
 plt.rcParams.update({'font.family':'DejaVu Sans','font.size':10,'axes.labelsize':10,'axes.titlesize':11,'axes.spines.top':False,'axes.spines.right':False,'pdf.fonttype':42,'axes.edgecolor':'#46515b','axes.labelcolor':'#242c32','xtick.color':'#46515b','ytick.color':'#46515b'})
 blue,orange,grey = '#24618E','#BA6938','#87919D'
 fig, (a,b) = plt.subplots(1,2,figsize=(8.9,3.8),gridspec_kw={'width_ratios':[1.45,1]},layout='constrained')
@@ -48,6 +40,6 @@ b.grid(axis='y',color='#DDE2E6',lw=.8)
 b.set_axisbelow(True)
 b.text(.5,.00729,('−'+f'{gain:.2f}'.replace('.',',')+'%'),color=blue,ha='center',va='center',fontsize=14,fontweight='bold')
 for ext in ('png','pdf'):
-    fig.savefig(root/f'kl_router_training.{ext}',dpi=300,bbox_inches='tight',facecolor='white')
+    fig.savefig(root.parent / 'figures' / f'kl_router_training.{ext}',dpi=300,bbox_inches='tight',facecolor='white')
 print(p)
 print(f'test: {before:.12f} -> {after:.12f}, {gain:.6f}%')

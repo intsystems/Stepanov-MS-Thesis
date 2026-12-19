@@ -20,9 +20,9 @@ from mylib import __version__
 
 # -- Project information -----------------------------------------------------
 
-project = 'MyLib'
-copyright = '2022, Andrey Grabovoy'
-author = 'Andrey Grabovoy'
+project = 'MoE Routing'
+copyright = '2026, Ilya Stepanov'
+author = 'Ilya Stepanov'
 
 version = __version__
 master_doc = 'index'
@@ -39,7 +39,7 @@ extensions = ['sphinx.ext.autodoc', 'sphinx.ext.doctest',
               'sphinx.ext.autosummary', 'sphinx.ext.mathjax',
               'sphinx_rtd_theme']
 
-autodoc_mock_imports = ["numpy", "scipy", "sklearn"]
+autodoc_mock_imports = ["numpy", "pandas"]
 
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ['_templates']
@@ -53,8 +53,8 @@ html_extra_path = []
 
 html_context = {
     "display_github": True, # Integrate GitHub
-    "github_user": "Intelligent-Systems-Phystech", # Username
-    "github_repo": "ProjectTemplate", # Repo name
+    "github_user": "intsystems", # Username
+    "github_repo": "Stepanov-MS-Thesis", # Repo name
     "github_version": "master", # Version
     "conf_py_path": "/doc/source/", # Path in the checkout to the docs root
 }
@@ -70,5 +70,5 @@ html_theme = 'sphinx_rtd_theme'
 # Add any paths that contain custom static files (such as style sheets) here,
 # relative to this directory. They are copied after the builtin static files,
 # so a file named "default.css" will overwrite the builtin "default.css".
-html_static_path = ['_static']
+html_static_path = []
 

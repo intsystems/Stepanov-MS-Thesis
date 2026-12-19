@@ -1,33 +1,25 @@
-from mylib.train import cv_parameters, Trainer, SyntheticBernuliDataset
-from sklearn.linear_model import LogisticRegression
+from pathlib import Path
 
-def test_sample():
-    assert 0 == 0
+import numpy as np
+
+from mylib.results import load_elbo_results
 
 
-def test_dataset():
-    dataset = SyntheticBernuliDataset(n=10, m=100, seed=42)
+RESULTS_DIR = Path(__file__).resolve().parents[1] / 'results' / '03_routers'
 
-    assert len(dataset.X) == len(dataset.y)
 
-def test_trainer():
-    dataset = SyntheticBernuliDataset(n=10, m=100, seed=42)
+def test_elbo_training_curve():
+    curve, epoch, _, _ = load_elbo_results(RESULTS_DIR)
 
-    trainer = Trainer(
-        LogisticRegression(penalty='l1', solver='saga', C=1.0),
-        dataset.X, dataset.y,
-    )
-    trainer.train()
-    
-    assert trainer.eval(output_dict=True)['accuracy'] == 0.96
+    assert list(curve.index) == list(range(6))
+    assert set(curve.columns) == {'train', 'validation'}
+    assert epoch == 4
+    assert np.isfinite(curve.to_numpy()).all()
+    assert curve.loc[epoch, 'validation'] < curve.loc[0, 'validation']
 
-    assert trainer.test(
-        trainer.X_val, trainer.Y_val, output_dict=True
-        )['accuracy'] == 0.96
 
-def test_cv():
-    dataset = SyntheticBernuliDataset(n=10, m=100, seed=42)
+def test_elbo_test_kl_reduction():
+    _, _, before, after = load_elbo_results(RESULTS_DIR)
 
-    Cs, accuracy, parameters = cv_parameters(dataset.X, dataset.y)
-
-    assert len(Cs) == len(accuracy) == len(parameters)
+    assert after < before
+    assert round(100 * (before - after) / before, 2) == 10.75

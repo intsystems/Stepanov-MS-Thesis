@@ -1,8 +1,8 @@
 % !TeX program = xelatex
-% UTF-8. Один исходный файл, без внешних изображений и базы BibTeX.
-% Соберите дважды XeLaTeX или pdfLaTeX с русской локализацией.
-% Имя автора и организацию можно указать в \ArticleAuthor.
-\documentclass[a4paper,11pt]{article}
+% UTF-8. Стиль кафедрального шаблона arxiv.
+% Сборка XeLaTeX дважды из каталога paper/.
+\documentclass[11pt]{article}
+\usepackage{arxiv}
 \usepackage{iftex}
 \ifPDFTeX
   \usepackage[T2A]{fontenc}
@@ -24,10 +24,17 @@
 \usepackage{amssymb}
 \DeclareFontShape{OMX}{cmex}{m}{n}{<->cmex10}{}
 \usepackage{booktabs}
-\usepackage[left=25mm,right=25mm,top=23mm,bottom=25mm]{geometry}
 \usepackage[unicode,hidelinks]{hyperref}
-\hypersetup{pdftitle={Байесовское обновление и контрфактический выбор экспертов в языковой модели MoE}}
-\newcommand{\ArticleAuthor}{}
+\hypersetup{pdftitle={Байесовское обновление и контрфактический выбор экспертов в языковой модели MoE}, pdfauthor={Степанов Илья Дмитриевич}}
+\title{Байесовское обновление и контрфактический выбор экспертов в языковой модели MoE}
+\author{Степанов Илья Дмитриевич\\
+  Кафедра интеллектуальных систем, ФПМИ МФТИ\\
+  Научный руководитель: к. ф.-м. н. Грабовой Андрей Валерьевич}
+\date{2026}
+\renewcommand{\shorttitle}{Байесовская маршрутизация в MoE}
+\renewcommand{\headeright}{Препринт}
+\renewcommand{\undertitle}{Научно-исследовательская работа}
+\renewcommand{\keywordname}{\textbf{Ключевые слова.}}
 \newcommand{\sets}{\mathcal S_k}
 \newcommand{\KL}{D_{\mathrm{KL}}}
 \newcommand{\NLL}{\mathrm{NLL}}
@@ -52,16 +59,13 @@
 \renewcommand{\refname}{Список литературы}
 \renewcommand{\tablename}{Таблица}
 \renewcommand{\figurename}{Рисунок}
-\begin{center}
-  {\LARGE\bfseries Байесовское обновление и контрфактический выбор экспертов в языковой модели MoE\par}
-  \ifx\ArticleAuthor\empty\else\medskip{\large\ArticleAuthor\par}\fi
-\end{center}
-\noindent\textbf{Аннотация.}
+\maketitle
+\begin{abstract}
 Исследуется байесовский подход к выбору групп экспертов в языковых моделях MoE с замороженными параметрами. Установлена связь между апостериорными вероятностями и контрфактическими потерями экспертных комбинаций, а также показана эквивалентность максимизации ELBO и минимизации KL-дивергенции до точного апостериорного распределения. Эксперименты на TinyStories показали снижение NLL при оракульном выборе на \(20{,}56\%\) и уменьшение KL-дивергенции после обучения роутера на \(10{,}75\%\).
+\end{abstract}
 
-\smallskip
-\noindent\textbf{Ключевые слова.} Смесь экспертов, контрфактическая оценка,
-байесовское обновление, вариационный вывод, языковое моделирование.
+\keywords{Смесь экспертов, контрфактическая оценка,
+байесовское обновление, вариационный вывод, языковое моделирование.}
 
 \section{Введение}
 
@@ -695,7 +699,7 @@ Kingma D.~P., Ba J. Adam: A Method for Stochastic Optimization.
 \renewcommand{\thesection}{\Alph{section}}
 \section{Доказательства утверждений}\label{app:proofs}
 
-\subsection{Максимум распределения Exact-$k$}
+\subsection{Максимум распределения \texorpdfstring{Exact-$k$}{Exact-k}}
 
 Из определения~\eqref{eq:exact} следует, что
 \[

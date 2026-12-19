@@ -27,23 +27,23 @@ Abstract
 We investigate Bayesian routing over groups of experts in frozen mixture-of-experts language models. We establish the relationship between posterior routing probabilities and counterfactual losses of expert combinations, and show that maximizing the ELBO is equivalent to minimizing the KL divergence to the exact posterior distribution. Experiments on TinyStories demonstrate a 20.56% reduction in negative log-likelihood under oracle selection and a 10.75% reduction in KL divergence after router training.
 
 Research publications
-===============================
+=====================
 
-1. Степанов И. Д. Байесовское обновление и контрфактический выбор экспертов в языковой модели MoE. Рукопись статьи (`PDF <paper/moe_article.pdf>`_, `TeX <paper/main.tex>`_).
+1. Степанов И. Д. Байесовское обновление и контрфактический выбор экспертов в языковой модели MoE. Рукопись статьи (`PDF <https://github.com/intsystems/Stepanov-MS-Thesis/blob/master/paper/main.pdf>`__, `TeX <https://github.com/intsystems/Stepanov-MS-Thesis/blob/master/paper/main.tex>`__).
 
 Presentations at conferences on the topic of research
-================================================
+=====================================================
 
 Conference presentations have not been documented. Research presentations:
 
-1. Научно-исследовательская работа (`PDF <slides/nir_report_updated.pdf>`_, `TeX <slides/nir_report_updated.tex>`_).
-2. Group-Aware Router (`PDF <slides/group_aware_router/group_aware_router_presentation.pdf>`_, `TeX <slides/group_aware_router/group_aware_router_presentation.tex>`_).
+1. Научно-исследовательская работа (`PDF <https://github.com/intsystems/Stepanov-MS-Thesis/blob/master/slides/main.pdf>`__, `TeX <https://github.com/intsystems/Stepanov-MS-Thesis/blob/master/slides/main.tex>`__).
+2. Group-Aware Router (`PDF <https://github.com/intsystems/Stepanov-MS-Thesis/blob/master/slides/group_aware_router/group_aware_router_presentation.pdf>`__, `TeX <https://github.com/intsystems/Stepanov-MS-Thesis/blob/master/slides/group_aware_router/group_aware_router_presentation.tex>`__).
 
 Software modules developed as part of the study
-======================================================
+===============================================
 
-1. Main experimental notebook (`GitHub <code/TinyMoE_Colab.ipynb>`_, `Colab <https://colab.research.google.com/github/intsystems/Stepanov-MS-Thesis/blob/master/code/TinyMoE_Colab.ipynb>`_).
-2. Early pilot experiment (`notebook <code/early_pilot/tiny_moe_experiment_1.ipynb>`_).
-3. Plotting scripts (`src <src/>`_) and experimental figures (`figures <figures/>`_).
-4. Experimental results, router weights, training history and evaluation tables (`results <results/>`_).
-5. Research proposal and theoretical notes (`doc <doc/>`_).
+1. Main experimental notebook (`GitHub <https://github.com/intsystems/Stepanov-MS-Thesis/blob/master/code/main.ipynb>`__, `Colab <https://colab.research.google.com/github/intsystems/Stepanov-MS-Thesis/blob/master/code/main.ipynb>`__).
+2. Early pilot experiment (`notebook <https://github.com/intsystems/Stepanov-MS-Thesis/blob/master/code/early_pilot/tiny_moe_experiment_1.ipynb>`__).
+3. Plotting scripts (`src <https://github.com/intsystems/Stepanov-MS-Thesis/tree/master/src/>`__) and experimental figures (`figures <https://github.com/intsystems/Stepanov-MS-Thesis/tree/master/figures/>`__).
+4. Experimental results, router weights, training history and evaluation tables (`results <https://github.com/intsystems/Stepanov-MS-Thesis/tree/master/results/>`__).
+5. Research proposal and theoretical notes (`doc <https://github.com/intsystems/Stepanov-MS-Thesis/tree/master/doc/>`__).

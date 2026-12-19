@@ -2,24 +2,13 @@
 Installation
 ************
 
-Requirements
-============
+Run the main experiment in `Google Colab <https://colab.research.google.com/github/intsystems/Stepanov-MS-Thesis/blob/master/code/main.ipynb>`_ with a GPU.
 
-- Python 3.*
-- pip 20.0.2
+To regenerate the figures from the saved results, install the plotting dependencies and run the script from the repository root:
 
-Installing by using PyPi
-========================
-
-Install
--------
 .. code-block:: bash
 
-	git clone https://github.com/Intelligent-Systems-Phystech/ProjectTemplate.git /tmp/ProjectTemplate
-	python3 -m pip install /tmp/ProjectTemplate/src/
+    python -m pip install numpy pandas matplotlib
+    python src/plot_kl.py
 
-Uninstall
----------
-.. code-block:: bash
-
-  python3 -m pip uninstall mylib
+The generated files are written to ``figures/``.

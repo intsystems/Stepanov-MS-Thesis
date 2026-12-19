@@ -22,11 +22,10 @@ setup(
     name='mylib',
     version=__version__,
     license='MIT',
-    author='Andrey Grabovoy',
-    author_email="grabovoy.av@phystech.edu",
-    description='mylib, python package',
+    author='Ilya Stepanov',
+    description='Saved MoE router experiment analysis',
     long_description=readme,
-    url='https://github.com/Intelligent-Systems-Phystech/ProjectTemplate',
+    url='https://github.com/intsystems/Stepanov-MS-Thesis',
 
     # options
     packages=find_packages(),
